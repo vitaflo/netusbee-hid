@@ -25,7 +25,7 @@ The NetUSBee normally uses basic mouse and keyboard drivers (`MOUSE.PRG` and `KE
 
 - USBHID reads each device's own description of its data, so N-key rollover keyboards, combo keyboard/mouse receivers and mice with extra buttons or high-resolution movement all work. Devices it can't fully decode fall back to the basic format every USB mouse and keyboard supports.
 - USBHID checks idle devices less often and unused interfaces hardly at all, reducing CPU load. These rates can be tuned.
-- Keeps MIDI sequencers such as Cubase in time. Other interrupts (the ST's timers, MIDI, serial and disk) keep running while USB devices are checked, so programs that count timer ticks don't slow down. Drivers that block them, as the stock ones do, can make Cubase run several percent slow.
+- Other interrupts (the ST's timers, MIDI, serial and disk) keep running while USB devices are checked, so programs that count timer ticks (like Cubase) don't slow down.
 - A debug mode shows every USB device and the data it sends, and saves it to a log file.  There is also a separate stats app to show CPU load.
 
 ## System Requirements
