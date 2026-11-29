@@ -56,8 +56,8 @@ static const struct named_key NAMED_KEYS[] = {
 void
 config_set_defaults (void)
 {
-	config.mouse_speed_x = 100;
-	config.mouse_speed_y = 100;
+	config.mouse_speed_x = 50;
+	config.mouse_speed_y = 50;
 	config.accel_threshold = 0;
 	config.accel_percent = 100;
 	config.invert_x = 0;

@@ -10,9 +10,9 @@ The supplied `USBHID.INF` lists every setting with a short comment. Edit it with
 
 | Setting | Values | Default | Description |
 |---|---|---|---|
-| `MOUSE_SPEED` | 1–800 | 100 | Pointer speed as a percentage, for both axes. 100 is the same speed as the stock driver; 50 is half as fast. |
-| `MOUSE_SPEED_X` | 1–800 | 100 | Horizontal speed only. Overrides `MOUSE_SPEED` for that axis when placed after it. |
-| `MOUSE_SPEED_Y` | 1–800 | 100 | Vertical speed only. Overrides `MOUSE_SPEED` for that axis when placed after it. |
+| `MOUSE_SPEED` | 1–800 | 50 | Pointer speed as a percentage, for both axes. 100 is the same speed as the stock driver; 50 is half as fast. |
+| `MOUSE_SPEED_X` | 1–800 | 50 | Horizontal speed only. Overrides `MOUSE_SPEED` for that axis when placed after it. |
+| `MOUSE_SPEED_Y` | 1–800 | 50 | Vertical speed only. Overrides `MOUSE_SPEED` for that axis when placed after it. |
 | `MOUSE_ACCEL_THRESHOLD` | 0–127 | 0 | Acceleration starts when the mouse moves more than this many raw counts between two checks. 0 turns acceleration off. |
 | `MOUSE_ACCEL` | 100–800 | 100 | Extra speed, as a percentage, on top of `MOUSE_SPEED` while the threshold is exceeded. 200 doubles the speed during fast movements. |
 

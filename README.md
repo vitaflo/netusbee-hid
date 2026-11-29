@@ -64,7 +64,7 @@ Settings live in `USBHID.INF` in your `AUTO` folder. Edit it with any text edito
 
 | Setting | Default | Info |
 |---|---|---|
-| `MOUSE_SPEED` | 100 | Pointer speed in percent; 50 is half as fast. |
+| `MOUSE_SPEED` | 50 | Pointer speed in percent; 100 is the speed of the stock driver, 50 is half as fast. |
 | `MOUSE_ACCEL_THRESHOLD`, `MOUSE_ACCEL` | 0, 100 | Speed up fast movements. |
 | `MOUSE_BUTTON3` – `MOUSE_BUTTON5` | double click, Shift+Down, Shift+Up | What the middle and side buttons do. |
 | `WHEEL_LINES` | 3 | Lines scrolled per wheel notch. |
