@@ -14,7 +14,7 @@
 
 #define HID_STATS_COOKIE	0x55484944L		/* 'UHID' */
 #define HID_STATS_MAGIC		0x53544154L		/* 'STAT' */
-#define HID_STATS_VERSION	6
+#define HID_STATS_VERSION	8
 #define HID_STATS_SLOTS		4
 #define HID_STATS_NAME		32
 
@@ -47,6 +47,8 @@ struct hid_stats_slot
 	unsigned long poll_counts;	/* time spent polling, including passing data to TOS */
 	unsigned long tos_counts;	/* part of poll_counts spent inside TOS's mouse/keyboard routines */
 	unsigned short max_counts;	/* longest single USB transfer */
+	unsigned long blocked_counts;	/* part of poll_counts with interrupts blocked */
+	unsigned short max_blocked;	/* longest single stretch with interrupts blocked */
 };
 
 struct hid_stats
@@ -57,6 +59,8 @@ struct hid_stats
 	long reset_time;			/* _hz_200 when the counters were last cleared */
 	unsigned long overruns;		/* timer ticks where USBHID ran past the next tick */
 	short enabled;				/* STATS = YES: counters and times are kept */
+	short allow_interrupts;		/* ALLOW_INTERRUPTS setting */
+	unsigned long tick_blocked_counts;	/* ALLOW_INTERRUPTS: blocked time at the start and end of each tick */
 	struct hid_stats_slot slots[HID_STATS_SLOTS];
 };
 

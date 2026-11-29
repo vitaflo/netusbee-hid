@@ -24,10 +24,9 @@
 |
 | Kept as cheap as possible, since it runs 200 times a second: with no
 | devices, or when no device is due for a poll, it only decrements a
-| counter and chains on. Otherwise hid_timer_tick runs on a private stack,
-| still at the interrupt's IPL 6 (TOS's mouse and keyboard routines must
-| not be interrupted while we call them; Atari keyboard bytes are
-| serviced by polling the ACIA instead), and then TOS's own handler runs
+| counter and chains on. Otherwise hid_timer_tick runs on a private stack
+| (with ALLOW_INTERRUPTS it lowers itself to IPL 5, so other interrupts
+| handled meanwhile use this stack too), and then TOS's own handler runs
 | as usual.
 	dc.l	XBRA_MAGIC
 	dc.l	0x55484944		| 'UHID'

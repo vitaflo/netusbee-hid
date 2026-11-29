@@ -25,6 +25,7 @@ The NetUSBee normally uses basic mouse and keyboard drivers (`MOUSE.PRG` and `KE
 
 - USBHID reads each device's own description of its data, so N-key rollover keyboards, combo keyboard/mouse receivers and mice with extra buttons or high-resolution movement all work. Devices it can't fully decode fall back to the basic format every USB mouse and keyboard supports.
 - USBHID checks idle devices less often and unused interfaces hardly at all, reducing CPU load. These rates can be tuned.
+- Keeps MIDI sequencers such as Cubase in time. Other interrupts (the ST's timers, MIDI, serial and disk) keep running while USB devices are checked, so programs that count timer ticks don't slow down. Drivers that block them, as the stock ones do, can make Cubase run several percent slow.
 - A debug mode shows every USB device and the data it sends, and saves it to a log file.  There is also a separate stats app to show CPU load.
 
 ## System Requirements
@@ -74,8 +75,8 @@ Settings live in `USBHID.INF` in your `AUTO` folder. Edit it with any text edito
 
 ## Troubleshooting
 
-- **An error about `USB.PRG` at boot.** The AUTO programs are in the wrong order; see [Installation](#installation).
-- **A device doesn't work or behaves oddly.** Set `DEBUG = YES` in `USBHID.INF` and reboot. USBHID lists every USB device, shows how it reads each one, and prints the raw data they send for 5 seconds. This is saved to `\USBHID.LOG` on the boot drive
+- **An error about `USB.PRG` at boot.** The AUTO programs are in the wrong order; see [Installation](#installation-on-atari-st).
+- **A device doesn't work or behaves oddly.** Set `DEBUG = YES` in `USBHID.INF` and reboot. USBHID lists every USB device, shows how it reads each one, and prints the raw data they send for 5 seconds. This is saved to `\USBHID.LOG` on the boot drive.
 - **To see how much CPU time USBHID uses.** Set `STATS = YES` in `USBHID.INF`, reboot, and run `USBSTAT.TOS`. It shows how often each device is checked, how often it sends data, and what share of the ST's time goes to USB, to TOS and to USBHID itself. Set `STATS` back to `NO` afterwards, since collecting the figures costs a little time. See [Measuring CPU use](CONFIGURATION.md#measuring-cpu-use-usbstattos) for what each column means.
 
 ## Known Limitations
@@ -131,7 +132,7 @@ The finished files are in `dist/`, laid out exactly like the release zip, ready 
 | `src/USBHID.INF` | Default settings file; keep it in step with `config.c` |
 | `src/usbstat.c`, `src/usbstat.h` | The `USBSTAT.TOS` tool and the statistics it reads |
 
-The code follows the FreeMiNT style (tabs, a space before call parentheses) and must build with `-m68000 -mshort`. The work done in the timer interrupt is small because it runs with interrupts blocked.
+The code follows the FreeMiNT style (tabs, a space before call parentheses) and must build with `-m68000 -mshort`. Keep the work done in the timer interrupt small. It runs with other interrupts let in, so TOS's keyboard and mouse routines must only be called through `hid_open_tos_call()`/`hid_close_tos_call()`, which stop them being re-entered.
 
 ## License
 

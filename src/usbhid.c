@@ -31,12 +31,11 @@
 #define MAX_MOUSE_READS			1	/* mice add up movement themselves; more reads only cost time */
 
 /*
- * Each poll costs about 1.8 ms with interrupts blocked, even when the
- * device has nothing new. A device that has been quiet for IDLE_DELAY
- * (nothing held down) is polled at MOUSE_IDLE_POLL / KEYBOARD_IDLE_POLL
- * until it sends data again. A device's main interface also starts at
- * that rate; its extra
- * interfaces start at UNUSED_POLL until they first send data.
+ * Each poll costs about 1.8 ms, even when the device has nothing new. A
+ * device that has been quiet for IDLE_DELAY (nothing held down) is polled
+ * at MOUSE_IDLE_POLL / KEYBOARD_IDLE_POLL until it sends data again. A
+ * device's main interface also starts at that rate; its extra interfaces
+ * start at UNUSED_POLL until they first send data.
  */
 #define MS_PER_TICK				(1000 / TIMER_TICKS_PER_SECOND)
 
@@ -122,12 +121,16 @@ hid_send_scancode (unsigned char scancode)
 
 	if (!config.stats)
 	{
+		hid_open_tos_call ();
 		send_data (ikbd_byte_handler, keyboard_iorec, scancode);
+		hid_close_tos_call ();
 		return;
 	}
 
 	timing_start (&mark);
+	hid_open_tos_call ();
 	send_data (ikbd_byte_handler, keyboard_iorec, scancode);
+	hid_close_tos_call ();
 	hid_tos_counts += timing_elapsed (&mark);
 }
 
@@ -327,39 +330,83 @@ hid_fetch_report_descriptor (struct usb_device *device, unsigned short interface
 
 
 /*
- * The timer tick runs at IPL 6, which blocks every MFP interrupt for the
- * whole of a USB transfer (about 1.8 ms). Programs that count MFP timer
- * interrupts, such as MIDI sequencers, then lose ticks and run slow.
- * With ALLOW_INTERRUPTS, the CPU drops to IPL 5 during the transfer
- * itself: the MFP still holds back Timer C and everything ranked below
- * it (Timer C is in service), but Timer A/B, the serial port, the
- * keyboard/MIDI ACIA and the disk interrupt can run. No TOS routine is
- * active during a transfer, so nothing is re-entered; the IPL is raised
- * again before USBHID passes anything to TOS. Only done when called at
- * IPL 6, i.e. from the timer tick.
+ * The timer tick is entered at IPL 6, which blocks every MFP interrupt.
+ * Programs that count MFP timer interrupts, such as MIDI sequencers, lose
+ * ticks if that lasts more than one of their periods, and a USB check
+ * takes about 1.8 ms. With ALLOW_INTERRUPTS, the whole tick runs at IPL 5
+ * instead: the MFP still holds back Timer C and everything ranked below
+ * it (Timer C is in service, so USBHID can't be re-entered), but Timer
+ * A/B, the serial port, the keyboard/MIDI ACIA and the disk interrupt can
+ * run. None of them touch USBHID's data.
+ *
+ * TOS's keyboard and mouse routines (and programs hooked into them) must
+ * not be re-entered, though, and the ACIA that feeds them from the Atari
+ * keyboard and mouse is ranked above Timer C. So while USBHID calls into
+ * them, the ACIA interrupt is masked in the MFP. A byte arriving meanwhile
+ * stays pending and is handled as soon as the call returns. Only the ACIA
+ * mask bit is changed, with all interrupts blocked (see below), so other
+ * programs' changes to IMRB are never undone.
  */
-unsigned short
-hid_open_interrupts (void)
+#define MFP_IMRB				((volatile unsigned char *) 0xfffffa15L)
+#define MFP_ACIA_MASK			0x40
+
+static short tick_open;			/* the timer tick is running at IPL 5 */
+static short acia_masked;		/* hid_open_tos_call() masked the ACIA */
+
+
+/*
+ * The mask must only change with the CPU's interrupts blocked. If the ACIA
+ * raises its interrupt just as it's masked with the CPU at IPL 5, the CPU can
+ * start acknowledging an interrupt the MFP has already withdrawn, which
+ * ends in a spurious interrupt (24 bombs).
+ */
+static inline unsigned short
+block_interrupts (void)
 {
 	unsigned short saved_sr;
 
-	__asm__ volatile ("move.w %%sr,%0" : "=d" (saved_sr));
-
-	if (config.allow_interrupts && (saved_sr & 0x0700) == 0x0600)
-	{
-		unsigned short open_sr = (saved_sr & 0xf8ff) | 0x0500;
-
-		__asm__ volatile ("move.w %0,%%sr" : : "d" (open_sr) : "memory", "cc");
-	}
-
+	__asm__ volatile ("move.w %%sr,%0\n\tori.w #0x0700,%%sr" : "=d" (saved_sr) : : "memory", "cc");
 	return saved_sr;
 }
 
 
-void
-hid_close_interrupts (unsigned short saved_sr)
+static inline void
+restore_interrupts (unsigned short saved_sr)
 {
 	__asm__ volatile ("move.w %0,%%sr" : : "d" (saved_sr) : "memory", "cc");
+}
+
+
+void
+hid_open_tos_call (void)
+{
+	unsigned short saved_sr;
+
+	if (!tick_open)
+		return;
+
+	saved_sr = block_interrupts ();
+	if (*MFP_IMRB & MFP_ACIA_MASK)
+	{
+		*MFP_IMRB &= ~MFP_ACIA_MASK;
+		acia_masked = 1;
+	}
+	restore_interrupts (saved_sr);
+}
+
+
+void
+hid_close_tos_call (void)
+{
+	unsigned short saved_sr;
+
+	if (!acia_masked)
+		return;
+
+	saved_sr = block_interrupts ();
+	*MFP_IMRB |= MFP_ACIA_MASK;
+	acia_masked = 0;
+	restore_interrupts (saved_sr);
 }
 
 
@@ -889,18 +936,31 @@ unsigned long hid_tos_counts;
 void
 timing_start (struct timing_mark *mark)
 {
-	mark->pending = *MFP_IPRB & MFP_TIMER_C_PENDING;
+	unsigned char pending = *MFP_IPRB & MFP_TIMER_C_PENDING;
+
 	mark->count = *MFP_TCDR;
+	mark->pending = *MFP_IPRB & MFP_TIMER_C_PENDING;
+
+	/* The counter wrapped between the two reads: read it again */
+	if (mark->pending != pending)
+		mark->count = *MFP_TCDR;
 }
 
 
 unsigned short
 timing_elapsed (const struct timing_mark *mark)
 {
+	unsigned char pending = *MFP_IPRB & MFP_TIMER_C_PENDING;
 	unsigned char now = *MFP_TCDR;
-	short counts = (short) mark->count - (short) now;
+	unsigned char pending_now = *MFP_IPRB & MFP_TIMER_C_PENDING;
+	short counts;
 
-	if (!mark->pending && (*MFP_IPRB & MFP_TIMER_C_PENDING))
+	/* The counter wrapped between the two reads: read it again */
+	if (pending_now != pending)
+		now = *MFP_TCDR;
+
+	counts = (short) mark->count - (short) now;
+	if (!mark->pending && pending_now)
 		counts += HID_COUNTS_PER_TICK;
 	if (counts < 0)
 		counts += HID_COUNTS_PER_TICK;
@@ -934,20 +994,11 @@ counted_read (struct hid_slot *slot)
 	unsigned short counts;
 	long length;
 
-	unsigned short saved_sr;
-
 	if (!config.stats)
-	{
-		saved_sr = hid_open_interrupts ();
-		length = hid_read_report (slot);
-		hid_close_interrupts (saved_sr);
-		return length;
-	}
+		return hid_read_report (slot);
 
 	timing_start (&mark);
-	saved_sr = hid_open_interrupts ();
 	length = hid_read_report (slot);
-	hid_close_interrupts (saved_sr);
 	counts = timing_elapsed (&mark);
 
 	stats.slots[slot->index].usb_counts += counts;
@@ -1027,13 +1078,25 @@ poll_slot (struct hid_slot *slot)
 static void
 timed_poll_slot (struct hid_slot *slot)
 {
-	struct timing_mark mark;
+	struct hid_stats_slot *entry = &stats.slots[slot->index];
 	unsigned long tos_before = hid_tos_counts;
+	struct timing_mark mark;
+	unsigned short counts;
 
 	timing_start (&mark);
 	poll_slot (slot);
-	stats.slots[slot->index].poll_counts += timing_elapsed (&mark);
-	stats.slots[slot->index].tos_counts += hid_tos_counts - tos_before;
+	counts = timing_elapsed (&mark);
+	entry->poll_counts += counts;
+
+	/* Without ALLOW_INTERRUPTS, the whole poll runs with interrupts blocked */
+	if (!tick_open)
+	{
+		entry->blocked_counts += counts;
+		if (counts > entry->max_blocked)
+			entry->max_blocked = counts;
+	}
+
+	entry->tos_counts += hid_tos_counts - tos_before;
 }
 
 
@@ -1047,10 +1110,31 @@ hid_timer_tick (void)
 	short elapsed = last_countdown;
 	short next = TIMER_TICKS_PER_SECOND;
 	unsigned char pending_at_start = 0;
+	unsigned short saved_sr = 0;
+	struct timing_mark mark;
 	short index;
 
 	if (config.stats)
+	{
 		pending_at_start = *MFP_IPRB & MFP_TIMER_C_PENDING;
+		timing_start (&mark);
+	}
+
+	/* See hid_open_tos_call(): run the tick with the MFP's higher interrupts let in */
+	if (config.allow_interrupts)
+	{
+		unsigned short open_sr;
+
+		__asm__ volatile ("move.w %%sr,%0" : "=d" (saved_sr));
+		open_sr = (saved_sr & 0xf8ff) | 0x0500;
+		if ((saved_sr & 0x0700) == 0x0600)
+		{
+			if (config.stats)
+				stats.tick_blocked_counts += timing_elapsed (&mark);
+			__asm__ volatile ("move.w %0,%%sr" : : "d" (open_sr) : "memory", "cc");
+			tick_open = 1;
+		}
+	}
 
 	for (index = 0; index < MAX_SLOTS; index++)
 	{
@@ -1081,6 +1165,14 @@ hid_timer_tick (void)
 			next = slot->poll_countdown;
 	}
 
+	if (tick_open)
+	{
+		tick_open = 0;
+		__asm__ volatile ("move.w %0,%%sr" : : "d" (saved_sr) : "memory", "cc");
+		if (config.stats)
+			timing_start (&mark);
+	}
+
 	last_countdown = next;
 	hid_countdown = next;
 
@@ -1088,9 +1180,12 @@ hid_timer_tick (void)
 	if (config.stats && !pending_at_start && (*MFP_IPRB & MFP_TIMER_C_PENDING))
 		stats.overruns++;
 
-	/* USB transfers run with interrupts masked; don't lose Atari keyboard bytes */
+	/* Without ALLOW_INTERRUPTS the ACIA couldn't interrupt us; don't lose Atari keyboard bytes */
 	if (ikbd_int_pending ())
 		fake_ikbd_int ();
+
+	if (config.stats && config.allow_interrupts)
+		stats.tick_blocked_counts += timing_elapsed (&mark);
 }
 
 
@@ -1741,6 +1836,7 @@ init (void)
 	stats.version = HID_STATS_VERSION;
 	stats.slot_count = HID_STATS_SLOTS;
 	stats.enabled = config.stats;
+	stats.allow_interrupts = config.allow_interrupts;
 	stats.reset_time = Supexec (read_hz200);
 	if (!setcookie (HID_STATS_COOKIE, (long) &stats) && config.debug)
 		c_conws ("USBHID: cookie jar full, USBSTAT.TOS won't work.\r\n");

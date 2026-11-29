@@ -77,7 +77,7 @@ struct hid_config
 	short unused_poll_rate;		/* polls per second for interfaces that never sent data */
 	unsigned short key_map[KEYMAP_SIZE];	/* HID usage -> key spec */
 	short stats;				/* keep the statistics USBSTAT.TOS shows */
-	short allow_interrupts;		/* let higher MFP interrupts in during USB transfers */
+	short allow_interrupts;		/* run the timer tick at IPL 5 */
 	short quiet;
 	short debug;
 };
@@ -270,8 +270,8 @@ extern unsigned long hid_tos_counts;	/* time spent in TOS callbacks */
 /* usbhid.c */
 void timing_start (struct timing_mark *mark);
 unsigned short timing_elapsed (const struct timing_mark *mark);
-unsigned short hid_open_interrupts (void);
-void hid_close_interrupts (unsigned short saved_sr);
+void hid_open_tos_call (void);
+void hid_close_tos_call (void);
 void hid_keyspec_press (unsigned short keyspec);
 void hid_keyspec_release (unsigned short keyspec);
 void hid_keyspec_tap (unsigned short keyspec);

@@ -139,7 +139,7 @@ All rates run on a 5 ms timer, so the time between checks is rounded to a multip
 
 | Setting | Values | Default | Description |
 |---|---|---|---|
-| `ALLOW_INTERRUPTS` | YES/NO | NO | Lets the ST's timer, serial, MIDI/keyboard and disk interrupts run during USB transfers instead of waiting for them to finish. Without it, programs that keep time by counting timer interrupts, such as MIDI sequencers, run slow while USB devices are in use (by up to 10–15%). Only Timer D, the blitter and the printer/serial handshake lines still wait. Experimental; the supplied `USBHID.INF` turns it on. |
+| `ALLOW_INTERRUPTS` | YES/NO | YES | Lets the ST's timer, serial and disk interrupts run while USBHID checks USB devices, decodes their data and passes keys and movement to TOS, instead of waiting until it's done. Without it, programs that keep time by counting timer interrupts, such as MIDI sequencers, run slow while USB devices are in use (by up to 10–15%). The Atari keyboard/MIDI port is let in too, except for the moment USBHID is inside TOS's keyboard or mouse routines, so they're never re-entered. Timer D, the blitter and the printer/serial handshake lines still wait. Set `NO` only if a program misbehaves with it. |
 | `STATS` | YES/NO | NO | Keeps the statistics `USBSTAT.TOS` shows. Costs a little CPU time itself, so turn it on only while measuring. |
 | `QUIET` | YES/NO | NO | Hides the boot messages. Errors and INF warnings are always shown. |
 | `DEBUG` | YES/NO | NO | Troubleshooting mode: lists every USB device and how USBHID reads it, runs a 5-second test that prints the raw data devices send, and waits for a key press. Everything is also saved to `\USBHID.LOG` on the boot drive (the previous boot's log is kept as `\USBHID.OLD`). |
@@ -161,6 +161,8 @@ With `STATS = YES` in `USBHID.INF`, USBHID records how often it checks each devi
 | `Own%` | Share spent in USBHID's own processing |
 | `All%` | All of the above together |
 
-Below the table are the totals, the number of errors, and how often USBHID was still busy when its next 5 ms tick was due.
+Below the table are the totals, the number of errors, and how often USBHID was still busy when its next 5 ms tick was due. Last comes, for each interface, the share of time USBHID kept all interrupts blocked and the longest single blocked stretch: this is the time other programs' timers (such as a MIDI sequencer's) can lose. With `ALLOW_INTERRUPTS = YES`, polls don't block interrupts at all and only the start and end of each timer tick are shown, which should be a small fraction of a percent. Brief blocked moments inside `NETUSBEE.PRG` and TOS aren't included.
+
+With `ALLOW_INTERRUPTS = YES`, other programs' interrupts that run in the middle of a USB check or a call into TOS are counted in that check's time, so `USB%` and `TOS%` can read a little high.
 
 To see what USBHID costs during a benchmark, run `USBSTAT.TOS` once to clear the counters, run the benchmark, then run `USBSTAT.TOS` again.

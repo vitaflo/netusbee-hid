@@ -224,15 +224,14 @@ send_mouse_packet (unsigned char header, long delta_x, long delta_y)
 		mouse_packet[2] = (char) chunk_y;
 
 		if (config.stats)
-		{
 			timing_start (&mark);
-			send_packet (kbd_vectors->mousevec, mouse_packet, mouse_packet + 3);
+
+		hid_open_tos_call ();
+		send_packet (kbd_vectors->mousevec, mouse_packet, mouse_packet + 3);
+		hid_close_tos_call ();
+
+		if (config.stats)
 			hid_tos_counts += timing_elapsed (&mark);
-		}
-		else
-		{
-			send_packet (kbd_vectors->mousevec, mouse_packet, mouse_packet + 3);
-		}
 
 		delta_x -= chunk_x;
 		delta_y -= chunk_y;

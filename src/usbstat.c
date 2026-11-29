@@ -61,7 +61,10 @@ take_snapshot (void)
 		stats_pointer->slots[index].poll_counts = 0;
 		stats_pointer->slots[index].tos_counts = 0;
 		stats_pointer->slots[index].max_counts = 0;
+		stats_pointer->slots[index].blocked_counts = 0;
+		stats_pointer->slots[index].max_blocked = 0;
 	}
+	stats_pointer->tick_blocked_counts = 0;
 	stats_pointer->overruns = 0;
 
 	stats_pointer->reset_time = now;
@@ -220,6 +223,27 @@ main (void)
 	printf ("  USBHID's own processing %.1f%%, all together %.1f%%.\r\n",
 			percent_of (own, elapsed), percent_of (total_poll, elapsed));
 	printf ("Ticks where USBHID was still busy when the next one was due: %lu\r\n", snapshot.overruns);
+
+	/*
+	 * Time with all interrupts blocked: what other programs' timers can
+	 * lose. With ALLOW_INTERRUPTS, only the start and end of each timer
+	 * tick are blocked; short blocked moments inside NETUSBEE.PRG and TOS
+	 * aren't included.
+	 */
+	printf ("\r\nInterrupts blocked (ALLOW_INTERRUPTS = %s):\r\n", snapshot.allow_interrupts ? "YES" : "NO");
+	for (index = 0; index < HID_STATS_SLOTS; index++)
+	{
+		struct hid_stats_slot *slot = &snapshot.slots[index];
+
+		if (!slot->active)
+			continue;
+
+		printf ("  #%d %4.1f%% of the time, longest %.2f ms\r\n", index,
+				percent_of (slot->blocked_counts, elapsed), counts_to_ms (slot->max_blocked));
+	}
+	if (snapshot.allow_interrupts)
+		printf ("  start and end of USBHID's timer ticks: %.1f%% of the time\r\n",
+				percent_of (snapshot.tick_blocked_counts, elapsed));
 	printf ("Counters cleared.\r\n");
 
 	wait_for_key ();

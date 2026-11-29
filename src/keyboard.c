@@ -335,7 +335,6 @@ set_caps_led (struct hid_slot *slot, short on)
 	static unsigned char led_report[MAX_LED_REPORT];
 	unsigned char *bits = led_report;
 	unsigned short offset = keyboard->caps_led.offset;
-	unsigned short saved_sr;
 	long result;
 
 	memset (led_report, 0, sizeof (led_report));
@@ -349,12 +348,10 @@ set_caps_led (struct hid_slot *slot, short on)
 	if (on)
 		bits[offset >> 3] |= 1 << (offset & 7);
 
-	saved_sr = hid_open_interrupts ();
 	result = usb_control_msg (slot->device, usb_sndctrlpipe (slot->device, 0),
 							  USB_REQ_SET_REPORT, USB_TYPE_CLASS | USB_RECIP_INTERFACE,
 							  0x0200 | keyboard->caps_led.report_id, keyboard->interface_id,
 							  led_report, keyboard->led_report_length, USB_CNTL_TIMEOUT * 5);
-	hid_close_interrupts (saved_sr);
 
 	if (result < 0)
 	{

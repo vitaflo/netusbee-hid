@@ -77,7 +77,7 @@ config_set_defaults (void)
 	config.mouse_idle_poll_rate = 25;
 	config.keyboard_idle_poll_rate = 25;
 	config.unused_poll_rate = 2;
-	config.allow_interrupts = 0;
+	config.allow_interrupts = 1;
 	keyboard_default_map (config.key_map);
 	config.stats = 0;
 	config.quiet = 0;
