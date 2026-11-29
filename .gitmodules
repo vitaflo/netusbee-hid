@@ -1,0 +1,4 @@
+[submodule "freemint"]
+	path = freemint
+	url = https://github.com/freemint/freemint.git
+	ignore = untracked

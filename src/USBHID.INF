@@ -1,0 +1,102 @@
+; USBHID.INF - settings for USBHID.PRG
+; Put this file in \AUTO\ (or the root) of the boot drive.
+; Lines are NAME = VALUE. ';' or '#' start a comment. Case doesn't matter.
+; Any setting left out uses the default shown.
+
+; --- Mouse speed -----------------------------------------------------------
+; Percent of the raw USB movement, 1..800. 100 = same as the stock driver.
+; Fractions are kept between polls, so very low values still move smoothly.
+MOUSE_SPEED = 50
+; Per-axis overrides (optional)
+;MOUSE_SPEED_X = 50
+;MOUSE_SPEED_Y = 50
+
+; --- Acceleration ----------------------------------------------------------
+; When the mouse moves more than MOUSE_ACCEL_THRESHOLD counts in one poll
+; (20ms), movement is multiplied by MOUSE_ACCEL percent (100..800).
+; Threshold 0 = acceleration off.
+MOUSE_ACCEL_THRESHOLD = 0
+MOUSE_ACCEL = 100
+
+; --- Orientation and buttons -----------------------------------------------
+MOUSE_INVERT_X = NO
+MOUSE_INVERT_Y = NO
+MOUSE_SWAP_BUTTONS = NO
+
+; Extra buttons: 3 = middle, 4 = back, 5 = forward.
+; Value is LEFT, RIGHT, DCLICK (double left click), NONE, or a key spec.
+; Key spec: [S+][C+][A+]<scancode> - S/C/A hold Shift/Control/Alternate.
+; Scancodes are hex (48, $48 or 0x48) or one of these names:
+;   UP DOWN ARROWLEFT ARROWRIGHT HELP UNDO RETURN ENTER ESC SPACE TAB
+;   BACKSPACE DELETE INSERT HOME
+MOUSE_BUTTON3 = DCLICK
+MOUSE_BUTTON4 = S+DOWN
+MOUSE_BUTTON5 = S+UP
+
+; --- Scroll wheel ----------------------------------------------------------
+; Key spec sent per wheel notch (keys only). For apps that understand
+; Eiffel/CT60 wheel codes use WHEEL_UP = 59 and WHEEL_DOWN = 5A.
+WHEEL_UP = UP
+WHEEL_DOWN = DOWN
+WHEEL_LEFT = ARROWLEFT
+WHEEL_RIGHT = ARROWRIGHT
+; Key presses per notch, 1..10
+WHEEL_LINES = 3
+
+; --- Polling ---------------------------------------------------------------
+; All rates are checks per second, 10-200. They run on a 5 ms timer, so the
+; time between checks is 200 / rate x 5 ms, rounded down (e.g. 60 -> every
+; 15 ms, about 67 per second). Higher feels smoother but costs CPU time.
+; MOUSE_POLL: mouse checks per second while it's in use.
+MOUSE_POLL = 50
+; KEYBOARD_POLL: keyboard checks per second while it's in use.
+KEYBOARD_POLL = 50
+
+; Every USB check costs CPU time even when nothing happens, so quiet devices
+; are checked less often. Experimental: try different values and see how
+; they feel. Rates are checks per second (1-200), rounded like the ones
+; above, and a slow rate never exceeds the normal rate.
+; IDLE_DELAY: ms without data (and nothing held down) before slowing down.
+IDLE_DELAY = 250
+; IDLE_POLL: checks per second for a mouse/keyboard that has gone quiet.
+IDLE_POLL = 20
+; UNUSED_POLL: checks per second for extra interfaces that have never sent
+; data since boot, e.g. the mouse interface many keyboards have. A device's
+; main interface (like a mouse's only one) starts at IDLE_POLL instead.
+UNUSED_POLL = 2
+
+; --- Keyboard mapping ------------------------------------------------------
+; The default map is a US layout. Keys the Atari lacks are mapped as:
+;   F11 = Help             F12 = Undo
+;   Page Up = Shift+Up     Page Down = Shift+Down
+;   Home = Clr Home        End = Shift+Clr Home
+;   Print Screen = Alt+Help (hardcopy)
+;   Scroll Lock = keypad (  Pause = keypad )
+;   Windows/Command keys and Num Lock do nothing.
+;
+; Override any key with KEY = <USB usage in hex>, <key spec>.
+; Key spec is the same format as above (NONE disables a key).
+; Common USB usages:
+;   F1-F12 3A-45   PrtScr 46   ScrLk 47   Pause 48   Insert 49   Home 4A
+;   PgUp 4B   Delete 4C   End 4D   PgDn 4E   Right 4F   Left 50   Down 51
+;   Up 52   Caps Lock 39   left Ctrl E0   left Shift E1   left Alt E2
+;   left GUI E3   right Ctrl E4   right Shift E5   right Alt E6   right GUI E7
+; Examples:
+;KEY = 4B, HELP          ; Page Up -> Help
+;KEY = 4E, UNDO          ; Page Down -> Undo
+;KEY = E3, 38            ; left Windows/Command -> Alternate
+;KEY = 39, NONE          ; disable Caps Lock
+
+; --- Misc ------------------------------------------------------------------
+; YES keeps the statistics USBSTAT.TOS shows (checks, data, errors, times).
+; Costs a little CPU time itself; use it only while measuring. NO turns
+; all counting off.
+STATS = NO
+; YES hides the boot messages (errors are always shown)
+QUIET = NO
+; YES lists all USB devices, runs a 5-second live test of the raw reports
+; and waits for a key press at boot. Everything is also saved, with each
+; device's report descriptor, to \USBHID.LOG (the previous boot's log is
+; kept as \USBHID.OLD). Use this when something
+; doesn't work.
+DEBUG = NO
