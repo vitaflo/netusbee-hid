@@ -326,6 +326,43 @@ hid_fetch_report_descriptor (struct usb_device *device, unsigned short interface
 }
 
 
+/*
+ * The timer tick runs at IPL 6, which blocks every MFP interrupt for the
+ * whole of a USB transfer (about 1.8 ms). Programs that count MFP timer
+ * interrupts, such as MIDI sequencers, then lose ticks and run slow.
+ * With ALLOW_INTERRUPTS, the CPU drops to IPL 5 during the transfer
+ * itself: the MFP still holds back Timer C and everything ranked below
+ * it (Timer C is in service), but Timer A/B, the serial port, the
+ * keyboard/MIDI ACIA and the disk interrupt can run. No TOS routine is
+ * active during a transfer, so nothing is re-entered; the IPL is raised
+ * again before USBHID passes anything to TOS. Only done when called at
+ * IPL 6, i.e. from the timer tick.
+ */
+unsigned short
+hid_open_interrupts (void)
+{
+	unsigned short saved_sr;
+
+	__asm__ volatile ("move.w %%sr,%0" : "=d" (saved_sr));
+
+	if (config.allow_interrupts && (saved_sr & 0x0700) == 0x0600)
+	{
+		unsigned short open_sr = (saved_sr & 0xf8ff) | 0x0500;
+
+		__asm__ volatile ("move.w %0,%%sr" : : "d" (open_sr) : "memory", "cc");
+	}
+
+	return saved_sr;
+}
+
+
+void
+hid_close_interrupts (unsigned short saved_sr)
+{
+	__asm__ volatile ("move.w %0,%%sr" : : "d" (saved_sr) : "memory", "cc");
+}
+
+
 /* A short report must not pick up bytes left over from an earlier one */
 static void
 clear_report_tail (struct hid_slot *slot, long length)
@@ -897,11 +934,20 @@ counted_read (struct hid_slot *slot)
 	unsigned short counts;
 	long length;
 
+	unsigned short saved_sr;
+
 	if (!config.stats)
-		return hid_read_report (slot);
+	{
+		saved_sr = hid_open_interrupts ();
+		length = hid_read_report (slot);
+		hid_close_interrupts (saved_sr);
+		return length;
+	}
 
 	timing_start (&mark);
+	saved_sr = hid_open_interrupts ();
 	length = hid_read_report (slot);
+	hid_close_interrupts (saved_sr);
 	counts = timing_elapsed (&mark);
 
 	stats.slots[slot->index].usb_counts += counts;

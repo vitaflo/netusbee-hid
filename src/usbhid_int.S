@@ -78,7 +78,7 @@ SYM(send_data):
 	.bss
 lock:	ds.w	1
 	.balign	4
-	ds.l	1024
+	ds.l	2048			| 8 KB: interrupts let in during USB transfers also run on it
 ourSP:
 registersave:
 	ds.l	16

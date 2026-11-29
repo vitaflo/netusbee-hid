@@ -89,6 +89,11 @@ UNUSED_POLL = 2
 ;KEY = 39, NONE          ; disable Caps Lock
 
 ; --- Misc ------------------------------------------------------------------
+; YES lets the ST's timer, serial, MIDI and disk interrupts run during USB
+; transfers instead of waiting. Without it, programs that keep time with
+; the timer chip, such as MIDI sequencers, run slow while USB devices are
+; in use. Experimental: set NO if anything misbehaves.
+ALLOW_INTERRUPTS = YES
 ; YES keeps the statistics USBSTAT.TOS shows (checks, data, errors, times).
 ; Costs a little CPU time itself; use it only while measuring. NO turns
 ; all counting off.

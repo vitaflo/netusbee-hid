@@ -19,7 +19,7 @@
 
 #include "usbstat.h"
 
-#define USBHID_VERSION		"0.15"
+#define USBHID_VERSION		"0.16"
 
 #define MAX_SLOTS			HID_STATS_SLOTS
 #define REPORT_BUFFER_SIZE	64
@@ -77,6 +77,7 @@ struct hid_config
 	short unused_poll_rate;		/* polls per second for interfaces that never sent data */
 	unsigned short key_map[KEYMAP_SIZE];	/* HID usage -> key spec */
 	short stats;				/* keep the statistics USBSTAT.TOS shows */
+	short allow_interrupts;		/* let higher MFP interrupts in during USB transfers */
 	short quiet;
 	short debug;
 };
@@ -269,6 +270,8 @@ extern unsigned long hid_tos_counts;	/* time spent in TOS callbacks */
 /* usbhid.c */
 void timing_start (struct timing_mark *mark);
 unsigned short timing_elapsed (const struct timing_mark *mark);
+unsigned short hid_open_interrupts (void);
+void hid_close_interrupts (unsigned short saved_sr);
 void hid_keyspec_press (unsigned short keyspec);
 void hid_keyspec_release (unsigned short keyspec);
 void hid_keyspec_tap (unsigned short keyspec);

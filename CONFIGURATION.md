@@ -139,6 +139,7 @@ All rates run on a 5 ms timer, so the time between checks is rounded to a multip
 
 | Setting | Values | Default | Description |
 |---|---|---|---|
+| `ALLOW_INTERRUPTS` | YES/NO | NO | Lets the ST's timer, serial, MIDI/keyboard and disk interrupts run during USB transfers instead of waiting for them to finish. Without it, programs that keep time by counting timer interrupts, such as MIDI sequencers, run slow while USB devices are in use (by up to 10–15%). Only Timer D, the blitter and the printer/serial handshake lines still wait. Experimental; the supplied `USBHID.INF` turns it on. |
 | `STATS` | YES/NO | NO | Keeps the statistics `USBSTAT.TOS` shows. Costs a little CPU time itself, so turn it on only while measuring. |
 | `QUIET` | YES/NO | NO | Hides the boot messages. Errors and INF warnings are always shown. |
 | `DEBUG` | YES/NO | NO | Troubleshooting mode: lists every USB device and how USBHID reads it, runs a 5-second test that prints the raw data devices send, and waits for a key press. Everything is also saved to `\USBHID.LOG` on the boot drive (the previous boot's log is kept as `\USBHID.OLD`). |

@@ -77,6 +77,7 @@ config_set_defaults (void)
 	config.mouse_idle_poll_rate = 25;
 	config.keyboard_idle_poll_rate = 25;
 	config.unused_poll_rate = 2;
+	config.allow_interrupts = 0;
 	keyboard_default_map (config.key_map);
 	config.stats = 0;
 	config.quiet = 0;
@@ -432,6 +433,8 @@ apply_setting (const char *name, char *value)
 		valid = parse_range (value, 1, 200, &config.unused_poll_rate);
 	else if (equals (name, "KEY"))
 		valid = parse_key_mapping (value);
+	else if (equals (name, "ALLOW_INTERRUPTS"))
+		valid = parse_boolean (value, &config.allow_interrupts);
 	else if (equals (name, "STATS"))
 		valid = parse_boolean (value, &config.stats);
 	else if (equals (name, "QUIET"))
