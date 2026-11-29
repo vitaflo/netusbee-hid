@@ -19,7 +19,7 @@
 
 #include "usbstat.h"
 
-#define USBHID_VERSION		"0.14"
+#define USBHID_VERSION		"0.15"
 
 #define MAX_SLOTS			HID_STATS_SLOTS
 #define REPORT_BUFFER_SIZE	64
@@ -72,7 +72,8 @@ struct hid_config
 	short mouse_poll_rate;		/* polls per second */
 	short keyboard_poll_rate;	/* polls per second */
 	short idle_delay_ms;		/* quiet time before a device is polled less often */
-	short idle_poll_rate;		/* polls per second for quiet devices */
+	short mouse_idle_poll_rate;	/* polls per second for a quiet mouse */
+	short keyboard_idle_poll_rate;	/* polls per second for a quiet keyboard */
 	short unused_poll_rate;		/* polls per second for interfaces that never sent data */
 	unsigned short key_map[KEYMAP_SIZE];	/* HID usage -> key spec */
 	short stats;				/* keep the statistics USBSTAT.TOS shows */

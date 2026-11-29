@@ -50,19 +50,20 @@ WHEEL_LINES = 3
 ; MOUSE_POLL: mouse checks per second while it's in use.
 MOUSE_POLL = 50
 ; KEYBOARD_POLL: keyboard checks per second while it's in use.
-KEYBOARD_POLL = 50
+KEYBOARD_POLL = 25
 
 ; Every USB check costs CPU time even when nothing happens, so quiet devices
-; are checked less often. Experimental: try different values and see how
-; they feel. Rates are checks per second (1-200), rounded like the ones
-; above, and a slow rate never exceeds the normal rate.
+; are checked less often. Rates are checks per second (1-200), rounded like
+; the ones above. An idle rate is never faster than the normal rate.
 ; IDLE_DELAY: ms without data (and nothing held down) before slowing down.
-IDLE_DELAY = 250
-; IDLE_POLL: checks per second for a mouse/keyboard that has gone quiet.
-IDLE_POLL = 20
+IDLE_DELAY = 150
+; MOUSE_IDLE_POLL: checks per second for a mouse that has gone quiet.
+MOUSE_IDLE_POLL = 25
+; KEYBOARD_IDLE_POLL: checks per second for a keyboard that has gone quiet.
+KEYBOARD_IDLE_POLL = 25
 ; UNUSED_POLL: checks per second for extra interfaces that have never sent
 ; data since boot, e.g. the mouse interface many keyboards have. A device's
-; main interface (like a mouse's only one) starts at IDLE_POLL instead.
+; main interface (like a mouse's only one) starts at its idle rate instead.
 UNUSED_POLL = 2
 
 ; --- Keyboard mapping ------------------------------------------------------

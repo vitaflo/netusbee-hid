@@ -72,9 +72,10 @@ config_set_defaults (void)
 	config.wheel_right = 0x4d;
 	config.wheel_lines = 3;
 	config.mouse_poll_rate = 50;
-	config.keyboard_poll_rate = 50;
-	config.idle_delay_ms = 250;
-	config.idle_poll_rate = 20;
+	config.keyboard_poll_rate = 25;
+	config.idle_delay_ms = 150;
+	config.mouse_idle_poll_rate = 25;
+	config.keyboard_idle_poll_rate = 25;
 	config.unused_poll_rate = 2;
 	keyboard_default_map (config.key_map);
 	config.stats = 0;
@@ -423,8 +424,10 @@ apply_setting (const char *name, char *value)
 		valid = parse_range (value, 10, 200, &config.keyboard_poll_rate);
 	else if (equals (name, "IDLE_DELAY"))
 		valid = parse_range (value, 0, 5000, &config.idle_delay_ms);
-	else if (equals (name, "IDLE_POLL"))
-		valid = parse_range (value, 1, 200, &config.idle_poll_rate);
+	else if (equals (name, "MOUSE_IDLE_POLL"))
+		valid = parse_range (value, 1, 200, &config.mouse_idle_poll_rate);
+	else if (equals (name, "KEYBOARD_IDLE_POLL"))
+		valid = parse_range (value, 1, 200, &config.keyboard_idle_poll_rate);
 	else if (equals (name, "UNUSED_POLL"))
 		valid = parse_range (value, 1, 200, &config.unused_poll_rate);
 	else if (equals (name, "KEY"))

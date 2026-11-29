@@ -33,8 +33,9 @@
 /*
  * Each poll costs about 1.8 ms with interrupts blocked, even when the
  * device has nothing new. A device that has been quiet for IDLE_DELAY
- * (nothing held down) is polled at IDLE_POLL until it sends data again.
- * A device's main interface also starts at IDLE_POLL; its extra
+ * (nothing held down) is polled at MOUSE_IDLE_POLL / KEYBOARD_IDLE_POLL
+ * until it sends data again. A device's main interface also starts at
+ * that rate; its extra
  * interfaces start at UNUSED_POLL until they first send data.
  */
 #define MS_PER_TICK				(1000 / TIMER_TICKS_PER_SECOND)
@@ -759,7 +760,8 @@ release_slot (struct hid_slot *slot)
  */
 static short keyboard_poll_ticks;
 static short mouse_poll_ticks;
-static short idle_poll_ticks;
+static short mouse_idle_ticks;
+static short keyboard_idle_ticks;
 static short unused_poll_ticks;
 static short idle_delay_ticks;
 
@@ -769,7 +771,8 @@ compute_poll_ticks (void)
 {
 	keyboard_poll_ticks = TIMER_TICKS_PER_SECOND / config.keyboard_poll_rate;
 	mouse_poll_ticks = TIMER_TICKS_PER_SECOND / config.mouse_poll_rate;
-	idle_poll_ticks = TIMER_TICKS_PER_SECOND / config.idle_poll_rate;
+	mouse_idle_ticks = TIMER_TICKS_PER_SECOND / config.mouse_idle_poll_rate;
+	keyboard_idle_ticks = TIMER_TICKS_PER_SECOND / config.keyboard_idle_poll_rate;
 	unused_poll_ticks = TIMER_TICKS_PER_SECOND / config.unused_poll_rate;
 	idle_delay_ticks = config.idle_delay_ms / MS_PER_TICK;
 }
@@ -794,15 +797,18 @@ static short
 poll_interval (struct hid_slot *slot)
 {
 	short ticks = keyboard_poll_ticks;
+	short idle_ticks = keyboard_idle_ticks;
 	short rate_state = HID_RATE_NORMAL;
 
 	if (slot->has_mouse && !(slot->has_keyboard && keyboard_poll_ticks < mouse_poll_ticks))
 		ticks = mouse_poll_ticks;
+	if (slot->has_mouse && !(slot->has_keyboard && keyboard_idle_ticks < mouse_idle_ticks))
+		idle_ticks = mouse_idle_ticks;
 
 	/*
 	 * An extra interface that has never sent anything (like the mouse
 	 * interface many keyboards have) is checked at the unused rate. A
-	 * device's first interface starts at the idle rate, as after any pause.
+	 * device's main interface starts at its idle rate, as after any pause.
 	 */
 	if (!slot->has_sent && slot->is_extra)
 	{
@@ -812,10 +818,10 @@ poll_interval (struct hid_slot *slot)
 			rate_state = HID_RATE_UNUSED;
 		}
 	}
-	else if ((!slot->has_sent || slot->idle_ticks >= idle_delay_ticks) && idle_poll_ticks > ticks
+	else if ((!slot->has_sent || slot->idle_ticks >= idle_delay_ticks) && idle_ticks > ticks
 			 && !slot_busy (slot))
 	{
-		ticks = idle_poll_ticks;
+		ticks = idle_ticks;
 		rate_state = HID_RATE_IDLE;
 	}
 

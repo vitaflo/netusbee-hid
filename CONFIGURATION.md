@@ -125,14 +125,15 @@ Each USB check costs the ST about 1.8 ms, so these settings trade responsiveness
 | Setting | Values | Default | Description |
 |---|---|---|---|
 | `MOUSE_POLL` | 10–200 | 50 | Mouse checks per second while the mouse is in use. Higher is smoother but costs more CPU time; 50 matches the screen refresh. |
-| `KEYBOARD_POLL` | 10–200 | 50 | Keyboard checks per second while it's in use. |
-| `IDLE_DELAY` | 0–5000 | 250 | Milliseconds without input, with nothing held down, before a device drops to `IDLE_POLL`. |
-| `IDLE_POLL` | 1–200 | 20 | Checks per second for a mouse or keyboard that has gone quiet, and for each device right after boot. Lower saves CPU time, but the first movement or key press after a pause can be up to 1/`IDLE_POLL` seconds late. |
+| `KEYBOARD_POLL` | 10–200 | 25 | Keyboard checks per second while it's in use. 25 is plenty for typing; very fast typists may prefer 50. |
+| `IDLE_DELAY` | 0–5000 | 150 | Milliseconds without input, with nothing held down, before a device drops to its idle rate. Shorter saves CPU time during brief pauses, but below about 100 slow mouse movement can get jerky and typing slows between keys. |
+| `MOUSE_IDLE_POLL` | 1–200 | 25 | Checks per second for a mouse that has gone quiet, and right after boot. The first movement after a pause can be up to 1/`MOUSE_IDLE_POLL` seconds late. Below about 20, a very quick first click after a pause can be missed. |
+| `KEYBOARD_IDLE_POLL` | 1–200 | 25 | Checks per second for a keyboard that has gone quiet, and right after boot. Below about 20, a quick tap on the first key after a pause can be missed. |
 | `UNUSED_POLL` | 1–200 | 2 | Checks per second for a device's extra interfaces that haven't sent anything since boot, such as the mouse interface many keyboards have. Once one sends data, it's treated like any other. |
 
-Each device has one main interface, which is checked at the `IDLE_POLL` rate from boot: the first one that declares itself a standard keyboard or mouse, or else the first one. A mouse's only interface is always its main one. The mouse on a wireless combo receiver is usually an extra interface, so its first movement after boot can be up to half a second late with the default `UNUSED_POLL`.
+Each device has one main interface, which is checked at its idle rate from boot: the first one that declares itself a standard keyboard or mouse, or else the first one. A mouse's only interface is always its main one. The mouse on a wireless combo receiver is usually an extra interface, so its first movement after boot can be up to half a second late with the default `UNUSED_POLL`.
 
-All rates run on a 5 ms timer, so the time between checks is rounded to a multiple of 5 ms (60 checks a second becomes one every 15 ms, about 67 a second). A slow rate never makes a device slower than its normal rate.
+All rates run on a 5 ms timer, so the time between checks is rounded to a multiple of 5 ms (60 checks a second becomes one every 15 ms, about 67 a second). An idle rate is never faster than the normal rate, and a device that is both a mouse and a keyboard uses the faster of each pair of rates.
 
 ## Other settings
 
@@ -150,7 +151,7 @@ With `STATS = YES` in `USBHID.INF`, USBHID records how often it checks each devi
 |---|---|
 | `#` | USBHID's number for the interface; matches `#N` in the `DEBUG` device list |
 | `Type`, `Device`, `If` | Mouse or keyboard, the device name and the USB interface number |
-| `Rate` | Current polling rate: `normal`, `idle` (`IDLE_POLL`) or `unused` (`UNUSED_POLL`) |
+| `Rate` | Current polling rate: `normal`, `idle` (`MOUSE_IDLE_POLL` or `KEYBOARD_IDLE_POLL`) or `unused` (`UNUSED_POLL`) |
 | `Chk/s` | USB checks per second |
 | `Data/s` | Checks per second that brought new input |
 | `Avg ms`, `Max ms` | Average and longest time of one USB check |
