@@ -4,7 +4,7 @@ A USB mouse and keyboard driver for the Atari ST, STe and Mega STe with a NetUSB
 
 The NetUSBee normally uses basic mouse and keyboard drivers (`MOUSE.PRG` and `KEYBOARD.PRG`) that work, but offer no settings: the mouse speed can't be changed, the extra buttons and keys can't be remapped, and devices such as combo keyboard/mouse receivers may not be recognised. USBHID replaces both with one driver that you can configure, handles more devices, and keeps its CPU use low.
 
-## Features
+## USBHID Features
 
 ### Mouse
 
@@ -27,12 +27,12 @@ The NetUSBee normally uses basic mouse and keyboard drivers (`MOUSE.PRG` and `KE
 - USBHID checks idle devices less often and unused interfaces hardly at all, reducing CPU load. These rates can be tuned.
 - A debug mode shows every USB device and the data it sends, and saves it to a log file.  There is also a separate stats app to show CPU load.
 
-## Requirements
+## System Requirements
 
 - An Atari ST, STe or Mega STe with TOS 2.00 or newer (TOS 1.x isn't supported).
 - A NetUSBee.
 
-## Installation
+## Installation on Atari ST
 
 1. Download the latest zip from the [Releases](../../releases) page and unpack it.
 2. Remove `MOUSE.PRG` and `KEYBOARD.PRG` from the `AUTO` folder of your boot drive on the Atari ST, if you have them.
@@ -78,14 +78,14 @@ Settings live in `USBHID.INF` in your `AUTO` folder. Edit it with any text edito
 - **A device doesn't work or behaves oddly.** Set `DEBUG = YES` in `USBHID.INF` and reboot. USBHID lists every USB device, shows how it reads each one, and prints the raw data they send for 5 seconds. This is saved to `\USBHID.LOG` on the boot drive
 - **To see how much CPU time USBHID uses.** Set `STATS = YES` in `USBHID.INF`, reboot, and run `USBSTAT.TOS`. It shows how often each device is checked, how often it sends data, and what share of the ST's time goes to USB, to TOS and to USBHID itself. Set `STATS` back to `NO` afterwards, since collecting the figures costs a little time. See [Measuring CPU use](CONFIGURATION.md#measuring-cpu-use-usbstattos) for what each column means.
 
-## Known limitations
+## Known Limitations
 
 - Plug devices in before switching on the Atari. The TOS USB stack only looks for devices at boot.
 - Some 1000 Hz gaming mice are too fast and merge quick double-clicks into one click because the ST can't check them often enough. Ordinary mice work well.
 
-## Building it yourself
+## Building the App
 
-### What you need
+### Requirements
 
 - Thorsten Otto's m68k-atari-mint cross compiler, for macOS, Linux or Windows, from <https://tho-otto.m68k.eu/crossmint.php>. Install the binutils, gcc, mintbin and mintlib packages, and add the compiler's `bin` folder to your `PATH`.
 - `git`, `make`, `curl` and `unzip`.
@@ -100,7 +100,7 @@ sudo tar -C /opt/cross-mint --strip-components=1 -xJf mintlib-0.60.1-mint-202407
 export PATH="/opt/cross-mint/bin:$PATH"
 ```
 
-### Building
+### Build
 
 ```sh
 git clone --recurse-submodules <this repository's URL>
